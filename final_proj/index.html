@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lebanese University Portal</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="bg-decoration decoration-1"></div>
+  <div class="bg-decoration decoration-2"></div>
+  <div class="bg-decoration decoration-3"></div>
+
+  <script>
+    for (let i = 0; i < 25; i++) {
+      const sparkle = document.createElement('div');
+      sparkle.className = 'sparkle';
+      sparkle.style.left = Math.random() * 100 + '%';
+      sparkle.style.top = Math.random() * 100 + '%';
+      sparkle.style.animationDelay = Math.random() * 3 + 's';
+      document.body.appendChild(sparkle);
+    }
+  </script>
+
+  <div class="login-container" id="loginPage">
+    <div class="university-name">Lebanese University</div>
+    <p class="university-subtitle">LU</p>
+    
+    <div class="logo">
+      <img src="logo.png" alt="Lebanese University Logo" style="width: 100%; height: 100%; object-fit: contain;">
+    </div>
+    <h2>Welcome Back</h2>
+    <p class="subtitle">Sign in to access your portal</p>
+    
+    <div class="input-group">
+      <label>Username</label>
+      <div class="input-wrapper">
+        <span class="input-icon">👤</span>
+        <input type="text" id="username" placeholder="Enter your username">
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Password</label>
+      <div class="input-wrapper">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="password" placeholder="Enter your password">
+      </div>
+    </div>
+
+    <button onclick="login()">Sign In</button>
+    <div id="output"></div>
+
+    <!--<div class="group-section">
+      <div class="group-title">Project Group</div>
+      <div class="group-members">
+        <div class="member">
+          <div class="member-icon">👩</div>
+          <span>Sarah Johnson</span>
+        </div>
+        <div class="member">
+          <div class="member-icon">👩</div>
+          <span>Emma Williams</span>
+        </div>
+        <div class="member">
+          <div class="member-icon">👩</div>
+          <span>Layla Hassan</span>
+        </div>
+      </div>
+    </div>-->
+  </div>
+
+  <!-- Dashboard Page -->
+  <div class="dashboard" id="dashboardPage">
+    <div class="dashboard-header">
+      <h2 id="welcomeMessage">Welcome</h2>
+      <div class="role-badge" id="roleBadge">Role</div>
+      <button class="toggle-table-btn" id="toggleBtn" onclick="toggleTable()">
+        <span>Show Data Table</span>
+        <span class="toggle-icon">▼</span>
+      </button>
+    </div>
+    <div id="table-container"></div>
+  </div>
+
+  <script>
+    let tableVisible = false;
+
+    async function login() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const output = document.getElementById("output");
+
+      if (!username || !password) {
+        output.textContent = "Please enter both username and password";
+        output.classList.add("show");
+        setTimeout(() => output.classList.remove("show"), 3000);
+        return;
+      }
+
+      try {
+        const res = await fetch("/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          document.getElementById("loginPage").style.display = "none";
+          document.getElementById("dashboardPage").style.display = "block";
+          document.getElementById("welcomeMessage").textContent = `Welcome, ${username}!`;
+          document.getElementById("roleBadge").textContent = data.role;
+          
+          // Store data for table display
+          window.tableData = data.rows;
+        } else {
+          output.textContent = data.message || "Login failed";
+          output.classList.add("show");
+          setTimeout(() => output.classList.remove("show"), 3000);
+        }
+      } catch (err) {
+        output.textContent = "Connection error. Please try again.";
+        output.classList.add("show");
+        setTimeout(() => output.classList.remove("show"), 3000);
+      }
+    }
+
+    function toggleTable() {
+      const container = document.getElementById("table-container");
+      const btn = document.getElementById("toggleBtn");
+      tableVisible = !tableVisible;
+
+      if (tableVisible) {
+        displayData(window.tableData);
+        container.classList.add("show");
+        btn.innerHTML = '<span>Hide Data Table</span><span class="toggle-icon">▼</span>';
+        btn.classList.add("active");
+      } else {
+        container.classList.remove("show");
+        btn.innerHTML = '<span>Show Data Table</span><span class="toggle-icon">▼</span>';
+        btn.classList.remove("active");
+      }
+    }
+
+    function displayData(rows) {
+      const container = document.getElementById("table-container");
+      
+      if (!rows || rows.length === 0) {
+        container.innerHTML = "<div class='no-data'>No data available</div>";
+        return;
+      }
+      
+      const headers = Object.keys(rows[0]);
+      let html = "<table><thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach(r => {
+        html += "<tr>" + headers.map(h => `<td>${r[h] || '-'}</td>`).join("") + "</tr>";
+      });
+      html += "</tbody></table>";
+      container.innerHTML = html;
+    }
+
+    // Allow Enter key to submit
+    document.getElementById("password").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") login();
+    });
+  </script>
+</body>
+</html>
